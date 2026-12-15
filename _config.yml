@@ -1,0 +1,9 @@
+# Este site é gerado pelo Astro (workflow deploy.yml). Este arquivo só impede o build
+# antigo do Jekyll do GitHub Pages de tentar ler o código-fonte e falhar.
+exclude:
+  - src
+  - tests
+  - scripts
+  - public
+  - docs
+  - node_modules
