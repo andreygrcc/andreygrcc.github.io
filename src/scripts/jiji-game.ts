@@ -4,7 +4,7 @@
  */
 import { saveUnlock } from './achievements';
 import { prefersReducedMotion } from './fx';
-import { BUG_H, BUG_W, GROUND, H, JIJI_H, JIJI_W, ROUND_MS, W, createGame, scoreOf, step, type Game } from './jiji-core';
+import { BUG_H, BUG_W, GROUND, H, JIJI_H, JIJI_W, ROUND_MS, W, createGame, scoreOf, step, type Game, type PowerKind } from './jiji-core';
 
 const BEST_KEY = 'andrey.dev:jiji-best';
 const C = {
@@ -44,6 +44,7 @@ function wire(dlg: HTMLDialogElement) {
   let opener: HTMLElement | null = null;
   let sparks: Spark[] = [];
   let flash = 0; // ms restantes do aviso de incidente na linha de produção
+  let miauFlash = 0; // ms restantes do flash quando o miado destrói os bugs
   let frameT = 0;
   const keys = { left: false, right: false };
   const pointers = new Map<number, number>(); // id -> -1 | 1
@@ -88,8 +89,29 @@ function wire(dlg: HTMLDialogElement) {
     r(C.floor, 0, GROUND, W, H - GROUND);
     for (let x = 0; x < W; x += 6) r(flash > 0 ? C.bug : C.amber, x, GROUND, 4, 1);
     for (const b of g.bugs) drawBug(b.x, b.y, Math.floor((b.y + frameT) / 6) % 2);
-    drawCat(g.jiji.x, GROUND - JIJI_H, Math.floor(frameT / 250) % 2, facing);
+    for (const p of g.powerups) drawPower(p.x, p.y, p.kind);
+    const legFrame = Math.floor(frameT / 250) % 2;
+    if (g.effects.clone > 0) drawCat(W - JIJI_W - g.jiji.x, GROUND - JIJI_H, legFrame, -facing);
+    if (g.effects.nori > 0) drawCat(g.noriX, GROUND - JIJI_H, legFrame, 0);
+    drawCat(g.jiji.x, GROUND - JIJI_H, legFrame, facing);
     for (const s of sparks) r(C.spark, s.x, s.y, 1, 1);
+    // legenda dos efeitos ativos (canto de cima)
+    ctx.font = '8px monospace';
+    ctx.fillStyle = C.amber;
+    let ly = 10;
+    if (g.effects.clone > 0) { ctx.fillText(`CLONE ${Math.ceil(g.effects.clone / 1000)}s`, 4, ly); ly += 9; }
+    if (g.effects.nori > 0) { ctx.fillText(`NORI ${Math.ceil(g.effects.nori / 1000)}s`, 4, ly); }
+    // miado: flash branco curto
+    if (miauFlash > 0) {
+      ctx.globalAlpha = Math.min(1, miauFlash / 350) * 0.6;
+      r('#ffffff', 0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  };
+  const drawPower = (x: number, y: number, kind: PowerKind) => {
+    const c = kind === 'miado' ? '#ffffff' : kind === 'clone' ? C.amber : '#7fd3ff';
+    r(c, x, y, BUG_W, BUG_H);
+    r(C.bg, x + 3, y + 3, 3, 2);
   };
 
   // ---- ciclo
@@ -117,6 +139,8 @@ function wire(dlg: HTMLDialogElement) {
     for (let i = 0; i < ev.caught; i++) for (let k = 0; k < 6; k++) sparks.push({ x: g.jiji.x + 8, y: GROUND - JIJI_H, life: 260, vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 50 });
     if (ev.missed) flash = 250;
     flash = Math.max(0, flash - dt);
+    if (ev.power === 'miado') miauFlash = 350;
+    miauFlash = Math.max(0, miauFlash - dt);
     sparks = sparks.filter((s) => (s.life -= dt) > 0);
     for (const s of sparks) { s.x += (s.vx * dt) / 1000; s.y += (s.vy * dt) / 1000; s.vy += (160 * dt) / 1000; }
     draw();
@@ -137,6 +161,7 @@ function wire(dlg: HTMLDialogElement) {
     g = createGame();
     sparks = [];
     flash = 0;
+    miauFlash = 0;
     facing = 0;
     pointers.clear();
     state = 'playing';

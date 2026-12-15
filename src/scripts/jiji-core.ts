@@ -53,6 +53,8 @@ export function createTapCounter(target = 5, gap = 600) {
 }
 
 export interface Bug { x: number; y: number; vy: number; id: number }
+export type PowerKind = 'clone' | 'nori' | 'miado';
+export interface PowerUp { kind: PowerKind; x: number; y: number; vy: number; id: number }
 export interface Game {
   elapsed: number;
   over: boolean;
@@ -63,29 +65,46 @@ export interface Game {
   nextSpawn: number;
   nextId: number;
   rng: () => number;
+  powerups: PowerUp[];
+  /** ms restantes de cada ajudante (0 = inativo). */
+  effects: { clone: number; nori: number };
+  /** Posição (x) do Nori, quando ativo. */
+  noriX: number;
+  nextPower: number;
 }
 
-/** px/s no instante t (ms): 45 no começo, ~130 no fim. */
-export const fallSpeed = (t: number) => 45 + 2.8 * (t / 1000);
-/** ms até o próximo bug: de 900 a 450. */
-export const spawnInterval = (t: number) => 900 - 450 * Math.min(1, t / ROUND_MS);
+/** px/s no instante t (ms): 30 no começo, ~78 no fim. */
+export const fallSpeed = (t: number) => 30 + 1.6 * (t / 1000);
+/** ms até o próximo bug: de 1200 a 700. */
+export const spawnInterval = (t: number) => 1200 - 500 * Math.min(1, t / ROUND_MS);
 export const scoreOf = (caught: number, missed: number) => Math.max(0, caught * 10 - missed * 2);
 
+/** Power-up: primeiro depois de 6 s, depois a cada 9 s. Dura 8 s (clone e nori). */
+export const POWER_FIRST_MS = 6000;
+export const POWER_EVERY_MS = 9000;
+export const POWER_MS = 8000;
+const POWER_FALL = 50; // px/s
+const POWER_KINDS: PowerKind[] = ['clone', 'nori', 'miado'];
+
 export function createGame(rng: () => number = Math.random): Game {
-  return { elapsed: 0, over: false, jiji: { x: (W - JIJI_W) / 2 }, bugs: [], caught: 0, missed: 0, nextSpawn: 500, nextId: 1, rng };
+  return {
+    elapsed: 0, over: false, jiji: { x: (W - JIJI_W) / 2 }, bugs: [], caught: 0, missed: 0,
+    nextSpawn: 500, nextId: 1, rng,
+    powerups: [], effects: { clone: 0, nori: 0 }, noriX: (W - JIJI_W) / 2, nextPower: POWER_FIRST_MS,
+  };
 }
 
-/** O bug encosta no Jiji (caixas se tocando). */
-export function caughtBy(b: Bug, j: { x: number }): boolean {
+/** O objeto encosta no Jiji (caixas se tocando). */
+export function caughtBy(b: Bug | PowerUp, j: { x: number }): boolean {
   const jy = GROUND - JIJI_H;
   return b.x < j.x + JIJI_W && b.x + BUG_W > j.x && b.y + BUG_H > jy && b.y < GROUND;
 }
 
-export interface StepEvents { caught: number; missed: number }
+export interface StepEvents { caught: number; missed: number; power?: PowerKind }
 
 /** Avança `dtMs` com o Jiji indo para `dir` (-1, 0, 1). */
 export function step(g: Game, dtMs: number, dir: number): StepEvents {
-  const ev = { caught: 0, missed: 0 };
+  const ev: StepEvents = { caught: 0, missed: 0 };
   if (g.over) return ev;
   const dt = Math.min(dtMs, MAX_STEP, ROUND_MS - g.elapsed);
   const s = dt / 1000;
@@ -99,14 +118,59 @@ export function step(g: Game, dtMs: number, dir: number): StepEvents {
     g.nextSpawn += spawnInterval(g.elapsed);
   }
 
+  g.nextPower -= dt;
+  while (g.nextPower <= 0) {
+    const kind = POWER_KINDS[Math.floor(g.rng() * POWER_KINDS.length)];
+    const x = Math.floor(g.rng() * (W - BUG_W + 1));
+    g.powerups.push({ kind, x, y: -BUG_H, vy: POWER_FALL, id: g.nextId++ });
+    g.nextPower += POWER_EVERY_MS;
+  }
+
+  for (const k of ['clone', 'nori'] as const) g.effects[k] = Math.max(0, g.effects[k] - dt);
+
+  // Nori corre até o bug mais baixo da tela
+  if (g.effects.nori > 0 && g.bugs.length) {
+    const target = g.bugs.reduce((a, b) => (b.y > a.y ? b : a));
+    const goal = target.x + BUG_W / 2 - JIJI_W / 2;
+    const max = JIJI_SPEED * 0.9 * s;
+    const delta = Math.max(-max, Math.min(max, goal - g.noriX));
+    g.noriX = Math.min(W - JIJI_W, Math.max(0, g.noriX + delta));
+  }
+
+  // power-ups caem; pegar um ativa o efeito
+  const keepP: PowerUp[] = [];
+  for (const p of g.powerups) {
+    p.y += p.vy * s;
+    if (caughtBy(p, g.jiji)) {
+      ev.power = p.kind;
+      if (p.kind === 'clone') g.effects.clone = POWER_MS;
+      else if (p.kind === 'nori') g.effects.nori = POWER_MS;
+    } else if (p.y < GROUND) keepP.push(p);
+  }
+  g.powerups = keepP;
+
+  // a Jiji (e os ajudantes ativos) pegam bugs
+  const cloneBox = { x: W - JIJI_W - g.jiji.x };
+  const noriBox = { x: g.noriX };
   const keep: Bug[] = [];
   for (const b of g.bugs) {
     b.y += b.vy * s;
-    if (caughtBy(b, g.jiji)) { g.caught++; ev.caught++; }
+    const hit = caughtBy(b, g.jiji)
+      || (g.effects.clone > 0 && caughtBy(b, cloneBox))
+      || (g.effects.nori > 0 && caughtBy(b, noriBox));
+    if (hit) { g.caught++; ev.caught++; }
     else if (b.y + BUG_H >= GROUND) { g.missed++; ev.missed++; }
     else keep.push(b);
   }
   g.bugs = keep;
+
+  // miado: destrói todos os bugs que ainda estão na tela (contam como pegos)
+  if (ev.power === 'miado') {
+    g.caught += g.bugs.length;
+    ev.caught += g.bugs.length;
+    g.bugs = [];
+  }
+
   if (g.elapsed >= ROUND_MS) g.over = true;
   return ev;
 }

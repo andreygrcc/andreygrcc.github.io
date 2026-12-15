@@ -53,10 +53,12 @@ describe('5 toques no logo', () => {
 });
 
 describe('dificuldade', () => {
-  test('bugs caem cada vez mais rápido e nascem mais seguido', () => {
-    expect(fallSpeed(20000)).toBeGreaterThan(fallSpeed(0));
-    expect(fallSpeed(30000)).toBeGreaterThan(fallSpeed(20000));
-    expect(spawnInterval(30000)).toBeLessThan(spawnInterval(0));
+  test('bugs caem mais devagar que antes e nascem mais espaçados', () => {
+    expect(fallSpeed(0)).toBeLessThan(40);
+    expect(fallSpeed(30000)).toBeLessThan(90);
+    expect(fallSpeed(30000)).toBeGreaterThan(fallSpeed(0));
+    expect(spawnInterval(0)).toBe(1200);
+    expect(spawnInterval(30000)).toBe(700);
   });
 });
 
@@ -64,10 +66,87 @@ describe('dificuldade', () => {
 function withBug(x: number, y: number, jx = 0) {
   const g = createGame(() => 0.5);
   g.nextSpawn = 1e9;
+  g.nextPower = 1e9;
   g.jiji.x = jx;
   g.bugs.push({ x, y, vy: 60, id: 1 });
   return g;
 }
+
+/** Faz o Jiji pegar um power-up do tipo dado (ele cai em cima dele). */
+function activate(g: ReturnType<typeof createGame>, kind: 'clone' | 'nori' | 'miado') {
+  g.powerups.push({ kind, x: g.jiji.x, y: GROUND - JIJI_H - BUG_H + 2, vy: 0, id: 99 });
+  return step(g, 16, 0);
+}
+
+describe('power-ups', () => {
+  test('miado destrói todos os bugs na tela e conta como pegos', () => {
+    const g = withBug(100, 10, 0);
+    g.bugs.push({ x: 120, y: 60, vy: 60, id: 2 });
+    const ev = activate(g, 'miado');
+    expect(ev.power).toBe('miado');
+    expect(g.bugs).toHaveLength(0);
+    expect(g.caught).toBe(2);
+    expect(ev.caught).toBe(2);
+  });
+  test('pegar um power-up não é contado como bug', () => {
+    const g = createGame(() => 0.5);
+    g.nextSpawn = 1e9;
+    g.nextPower = 1e9;
+    activate(g, 'clone');
+    expect(g.caught).toBe(0);
+  });
+  test('clone pega bugs do lado espelhado da tela', () => {
+    const g = createGame(() => 0.5);
+    g.nextSpawn = 1e9;
+    g.nextPower = 1e9;
+    g.jiji.x = 0;
+    activate(g, 'clone');
+    g.bugs.push({ x: W - JIJI_W + 2, y: GROUND - JIJI_H - BUG_H + 2, vy: 0, id: 3 });
+    step(g, 16, 0);
+    expect(g.caught).toBe(1);
+    expect(g.bugs).toHaveLength(0);
+  });
+  test('nori corre até o bug mais baixo e pega', () => {
+    const g = createGame(() => 0.5);
+    g.nextSpawn = 1e9;
+    g.nextPower = 1e9;
+    g.jiji.x = W - JIJI_W; // Jiji longe do bug
+    activate(g, 'nori');
+    g.bugs.push({ x: 10, y: 100, vy: 60, id: 4 });
+    const before = g.noriX;
+    for (let i = 0; i < 40 && g.caught === 0; i++) step(g, 50, 0);
+    expect(g.noriX).toBeLessThan(before);
+    expect(g.caught).toBe(1);
+  });
+  test('clone e nori acabam depois de 8 s', () => {
+    const g = createGame(() => 0.5);
+    g.nextSpawn = 1e9;
+    g.nextPower = 1e9;
+    activate(g, 'clone');
+    for (let i = 0; i < 500; i++) step(g, 16, 0);
+    expect(g.effects.clone).toBe(0);
+  });
+  test('power-up que a Jiji não pega cai e some', () => {
+    const g = createGame(() => 0.5);
+    g.nextSpawn = 1e9;
+    g.nextPower = 1e9;
+    g.jiji.x = 0;
+    g.powerups.push({ kind: 'nori', x: W - BUG_W, y: GROUND - 1, vy: 50, id: 5 });
+    const ev = step(g, 100, 0);
+    expect(ev.power).toBeUndefined();
+    expect(g.powerups).toHaveLength(0);
+    expect(g.effects.nori).toBe(0);
+  });
+  test('power-ups começam depois de alguns segundos e aparecem durante a rodada', () => {
+    const g = createGame(() => 0.5);
+    let seen = 0;
+    while (!g.over) {
+      step(g, 50, 0);
+      seen += g.powerups.length;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
 
 describe('colisão e pontuação', () => {
   test('bug sobre o Jiji é pego e some', () => {
