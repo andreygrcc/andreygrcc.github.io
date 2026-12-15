@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.superpowers/
+.astro/
+test-results/
+
+# Anotações privadas (não publicar)
+docs/
+.claude/

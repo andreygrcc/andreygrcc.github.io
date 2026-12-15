@@ -1,0 +1,42 @@
+---
+/** Peças decorativas e de feedback presentes em todas as páginas (escondidas na impressão). */
+---
+
+<svg class="walker" viewBox="0 0 90 50" aria-hidden="true" focusable="false">
+  <g fill="#0b0b0d" stroke="#3a3a42" stroke-width="1">
+    <path d="M14 18 Q4 6 10 2 Q12 10 20 16Z"></path>
+    <ellipse cx="40" cy="28" rx="24" ry="11"></ellipse>
+    <g class="legs"><rect x="22" y="34" width="5" height="14" rx="2"></rect><rect x="34" y="34" width="5" height="14" rx="2"></rect><rect x="46" y="34" width="5" height="14" rx="2"></rect><rect x="56" y="34" width="5" height="14" rx="2"></rect></g>
+    <circle cx="66" cy="20" r="11"></circle><path d="M58 13 L60 3 L66 10Z M68 10 L74 3 L75 13Z"></path>
+  </g>
+  <circle cx="63" cy="19" r="2" fill="#f5c542"></circle><circle cx="70" cy="19" r="2" fill="#f5c542"></circle>
+</svg>
+
+<div class="toast" role="status" aria-live="polite" hidden>
+  <span class="ico" aria-hidden="true">★</span>
+  <div><b class="toast-title"></b><small class="toast-sub"></small></div>
+</div>
+
+<style>
+  .walker { position: fixed; bottom: 0; left: -120px; width: 90px; z-index: 50; pointer-events: none; visibility: hidden; }
+  .walker:global(.go) { visibility: visible; animation: walk 7s linear forwards; }
+  .walker:global(.go) .legs { animation: trot 0.25s steps(2) infinite; }
+  @keyframes walk { to { transform: translateX(calc(100vw + 240px)); } }
+  @keyframes trot { 50% { transform: translateY(-2px); } }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 60; max-width: calc(100vw - 40px);
+    display: flex; gap: 12px; align-items: center; padding: 12px 16px;
+    background: var(--bg-raised); border: 1px solid var(--accent); border-radius: 12px;
+    font-family: var(--font-mono); font-size: 0.8rem; color: var(--fg);
+    transform: translateY(calc(100% + 40px)); transition: transform 0.5s var(--ease-spring);
+  }
+  .toast[hidden] { display: none; }
+  .toast:global(.show) { transform: none; }
+  .ico { width: 34px; height: 34px; display: grid; place-items: center; flex: none; border-radius: 8px; background: var(--accent); color: var(--bg); font-weight: 700; }
+  .toast b { color: var(--fg-strong); }
+  .toast small { display: block; color: var(--muted); font-size: 0.78rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { transform: none; opacity: 0; transition: opacity 0.2s; }
+    .toast:global(.show) { opacity: 1; }
+  }
+</style>

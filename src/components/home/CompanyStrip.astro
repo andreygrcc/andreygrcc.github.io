@@ -1,0 +1,26 @@
+---
+interface Props {
+  label: string;
+  items: { name: string; logo?: string; url?: string }[];
+}
+
+const { label, items } = Astro.props;
+---
+
+<section class="companies container" aria-labelledby="companies-label">
+  <h2 class="label" id="companies-label">{label}</h2>
+  <ul>
+    {items.map((c) => (
+      <li>
+        {c.logo ? <img src={c.logo} alt={c.name} height="28" loading="lazy" /> : <span class="name">{c.name}</span>}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .companies { padding-top: 28px; padding-bottom: 28px; border-top: 1px solid var(--line); }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 36px; align-items: center; }
+  .name { font-family: var(--font-sans); font-weight: 500; font-size: 1.05rem; color: var(--faint); letter-spacing: 0.02em; }
+  img { height: 28px; width: auto; filter: grayscale(1) brightness(1.6) opacity(0.55); }
+</style>

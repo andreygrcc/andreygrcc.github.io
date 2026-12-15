@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CatEyes from '../components/CatEyes.astro';
+import { getContent } from '../content';
+import type { Locale } from '../i18n/routes';
+
+interface Props {
+  locale: Locale;
+  /**
+   * Foto do topo. Sem foto real, o bloco não aparece.
+   * Para reativar: ponha a imagem em public/img/ e passe photo="/img/andrey.jpg" em src/pages/sobre.astro e src/pages/en/about.astro.
+   */
+  photo?: string;
+}
+
+const { locale, photo } = Astro.props;
+const t = getContent(locale);
+const a = t.about;
+---
+
+<BaseLayout locale={locale} page="about" title={a.title}>
+  <article class="about container">
+    <h1 class="label">{a.title} <span class="cmd-hint">{a.command}</span></h1>
+    {photo && <img class="photo" src={photo} alt={a.photoAlt} width="1280" height="720" />}
+    <p class="lead">{a.intro}</p>
+
+    <div class="body">
+      {a.paragraphs.map((p, i) => (
+        <>
+          <p class:list={{ bridge: i === a.paragraphs.length - 1 }}>{p}</p>
+          {i === 0 && a.clubLine && <p class="club">{a.clubLine}</p>}
+        </>
+      ))}
+    </div>
+
+    <section class="block" aria-labelledby="work-label">
+      <h2 class="label" id="work-label">{a.workLabel} <span class="cmd-hint">{a.workCommand}</span></h2>
+      <ul class="work">
+        {a.work.map((w) => <li><strong>{w.title}</strong> {w.text}</li>)}
+      </ul>
+    </section>
+
+    <section class="block outside" aria-labelledby="outside-label">
+      <h2 class="label" id="outside-label">{a.outsideLabel}</h2>
+      <div class="term-panel">
+        <div class="bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="title">{a.outsideCommand}</span>
+          <CatEyes />
+        </div>
+        <ul data-reveal>
+          {a.outside.map((o, i) => (
+            <li style={`--i:${i}`}><span class="perm" aria-hidden="true">drwxr-x</span><span><b>{o.label}</b> <span class="sep" aria-hidden="true">·</span> {o.text}</span></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <p class="closing">{a.contact}</p>
+  </article>
+</BaseLayout>
+
+<style>
+  .about { padding-top: 32px; }
+  h1.label { font-size: 0.75rem; }
+  .photo { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 32px; }
+  .lead { max-width: 40ch; margin: 0 0 32px; font-size: clamp(1.2rem, 2.4vw, 1.45rem); line-height: 1.45; color: var(--fg-strong); }
+  .body { max-width: 65ch; }
+  .body p { margin: 0 0 18px; }
+  .club { color: var(--muted); font-style: italic; }
+  .bridge { padding-left: 14px; border-left: 2px solid var(--design); color: var(--fg-strong); }
+  .block { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .work { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 65ch; }
+  .work strong { color: var(--fg-strong); }
+  .term-panel { max-width: 720px; background: var(--term-bg); border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
+  .bar {
+    display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: var(--bg-raised);
+    border-bottom: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted);
+  }
+  .lights { display: inline-flex; gap: 6px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: #333338; }
+  .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .outside ul { list-style: none; margin: 0; padding: 14px 18px; display: grid; gap: 10px; }
+  .outside li {
+    display: flex; gap: 0.8em; font-size: 0.95rem; line-height: 1.55; overflow-wrap: anywhere;
+    transition: opacity 0.4s, transform 0.4s var(--ease-out); transition-delay: calc(var(--i) * 120ms);
+  }
+  .outside li b { font-family: var(--font-mono); color: var(--fg-strong); }
+  .sep { color: var(--muted); }
+  .perm { font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); flex: none; }
+  :global(html.js) .outside ul:not(.in-view) li { opacity: 0; transform: translateX(-6px); }
+  .closing { max-width: 65ch; margin: 32px 0 0; padding-top: 28px; border-top: 1px solid var(--line); color: var(--fg-strong); }
+  @media (max-width: 480px) { .lead { font-size: 1.05rem; line-height: 1.4; max-width: none; } .perm { display: none; } .outside ul { padding: 12px 14px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .outside li { transition: none; }
+    :global(html.js) .outside ul:not(.in-view) li { opacity: 1; transform: none; }
+  }
+</style>

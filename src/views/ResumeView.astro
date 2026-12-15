@@ -1,0 +1,103 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config';
+import { getContent } from '../content';
+import { renderText } from '../scripts/markup';
+import type { Locale } from '../i18n/routes';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getContent(locale);
+const r = t.resume;
+const expId = locale === 'pt' ? 'experiencia' : 'experience';
+const display = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
+---
+
+<BaseLayout locale={locale} page="resume" title={r.title}>
+  <article class="resume container">
+    <header class="head">
+      <div>
+        <h1>{SITE.author}</h1>
+        <p class="role">{r.role}</p>
+        <p class="meta">{r.location}</p>
+        <p class="meta contacts">
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <span aria-hidden="true">·</span>
+          <a href={SITE.linkedin}>{display(SITE.linkedin)}</a>
+          <span aria-hidden="true">·</span>
+          <a href={SITE.github}>{display(SITE.github)}</a>
+        </p>
+      </div>
+      <a class="btn btn-primary no-print" href={r.pdfPath} download>{r.downloadLabel} <span aria-hidden="true">↓</span></a>
+    </header>
+
+    <section class="block" aria-labelledby="r-summary">
+      <h2 class="label" id="r-summary">{r.summaryLabel}</h2>
+      <p set:html={renderText(r.summary)} />
+    </section>
+
+    <section class="block" id={expId} aria-labelledby="r-exp">
+      <h2 class="label" id="r-exp">{r.experienceLabel}</h2>
+      {r.jobs.map((job) => (
+        <div class="job">
+          <h3>{job.company} <span class="dash">—</span> <span class="job-role">{job.role}</span></h3>
+          <p class="job-meta">{job.period} · {job.place}</p>
+          <ul>{job.bullets.map((b) => <li set:html={renderText(b)} />)}</ul>
+        </div>
+      ))}
+    </section>
+
+    <section class="block" aria-labelledby="r-skills">
+      <h2 class="label" id="r-skills">{r.skillsLabel}</h2>
+      <dl class="skills">
+        {r.skills.map((s) => (
+          <div><dt>{s.group}</dt><dd>{s.items}</dd></div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="block" aria-labelledby="r-edu">
+      <h2 class="label" id="r-edu">{r.educationLabel}</h2>
+      <p>{r.education}</p>
+    </section>
+
+    <section class="block" aria-labelledby="r-lang">
+      <h2 class="label" id="r-lang">{r.languagesLabel}</h2>
+      <p>{r.languages}</p>
+    </section>
+
+    <section class="block" aria-labelledby="r-courses">
+      <h2 class="label" id="r-courses">{r.coursesLabel}</h2>
+      <p>{r.courses.join(' · ')}</p>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .resume { padding-top: 32px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); }
+  .role { font-family: var(--font-mono); color: var(--accent); margin: 6px 0 8px; }
+  .meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  .contacts { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .contacts a { color: var(--fg); overflow-wrap: anywhere; }
+  .block { padding: 28px 0; border-top: 1px solid var(--line); }
+  .block p { margin: 0; }
+  .job { margin-bottom: 26px; }
+  .job:last-child { margin-bottom: 0; }
+  h3 { font-size: 1.02rem; }
+  .dash { color: var(--muted); }
+  .job-role { font-weight: 400; }
+  .job-meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); margin: 4px 0 8px !important; }
+  ul { margin: 0; padding-left: 1.1em; }
+  li { margin-bottom: 4px; }
+  li::marker { color: var(--accent); }
+  .skills { margin: 0; display: grid; gap: 8px; }
+  .skills div { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 16px; }
+  dt { font-family: var(--font-mono); font-size: 0.82rem; color: var(--fg-strong); }
+  dd { margin: 0; }
+  @media (max-width: 640px) { .skills div { grid-template-columns: 1fr; gap: 0; } }
+</style>

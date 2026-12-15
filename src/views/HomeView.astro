@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import CompanyStrip from '../components/home/CompanyStrip.astro';
+import GitLog from '../components/home/GitLog.astro';
+import StatusLog from '../components/home/StatusLog.astro';
+import { getContent } from '../content';
+import type { Locale } from '../i18n/routes';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getContent(locale);
+---
+
+<BaseLayout locale={locale} page="home">
+  <Hero locale={locale} />
+  <CompanyStrip label={t.companies.label} items={t.companies.items} />
+  <GitLog id={t.experience.id} label={t.experience.label} command={t.experience.command} commits={t.experience.commits} jobs={t.resume.jobs} />
+  <StatusLog label={t.now.label} command={t.now.command} updated={t.now.updated} lines={t.now.lines} />
+</BaseLayout>

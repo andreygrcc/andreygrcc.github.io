@@ -1,0 +1,105 @@
+---
+import { getContent } from '../../content';
+import type { Locale } from '../../i18n/routes';
+import Terminal from './Terminal.astro';
+
+interface Props {
+  locale: Locale;
+  /** Retrato 4:5. Troque pelo caminho da foto real (ex.: /img/andrey.jpg) quando ela chegar. */
+  photo?: string;
+}
+
+const { locale, photo = '/img/andrey-retrato.jpg' } = Astro.props;
+const t = getContent(locale);
+---
+
+<section class="hero container">
+  <div class="text">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span>{t.hero.eyebrow}</p>
+    <h1>
+      {t.hero.titleLines.map((line, i) => (
+        <span class:list={['line', i === 0 ? 'line-name' : 'line-tag']}>
+          {i === 0 && <span class="prompt" aria-hidden="true">&gt;</span>}{line}{i === t.hero.titleLines.length - 1 && <span class="cursor" aria-hidden="true"></span>}
+        </span>
+      ))}
+    </h1>
+    <p class="intro">{t.hero.intro}</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href={t.resume.pdfPath} download>{t.hero.ctaPdf} <span aria-hidden="true">↓</span></a>
+      <a class="btn btn-secondary" href={`#${t.experience.id}`}>{t.hero.ctaPrimary} <span aria-hidden="true">→</span></a>
+    </div>
+    <button type="button" class="dev js-only" data-open-terminal aria-haspopup="dialog">{t.hero.devMode} <span class="dev-mark" aria-hidden="true">›_</span></button>
+  </div>
+  <figure class="portrait">
+    <img src={photo} alt={t.hero.photoAlt} width="400" height="500" />
+  </figure>
+  <!-- Modo dev: o terminal interativo é um extra, num <dialog> (Esc fecha, o foco volta ao botão). -->
+  <dialog class="term-dialog" aria-label={t.terminal.dialogLabel}>
+    <Terminal locale={locale} />
+  </dialog>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 64px;
+    align-items: center;
+    padding-top: 40px;
+    padding-bottom: 72px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--font-mono); color: var(--accent); font-size: 0.75rem;
+    letter-spacing: 0.12em; text-transform: uppercase; margin: 0 0 18px;
+  }
+  .dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .dot::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ok);
+    animation: ping 2s var(--ease-out) infinite;
+  }
+  @keyframes ping { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(3.2); opacity: 0; } }
+  h1 { margin-bottom: 16px; }
+  .line { display: block; }
+  .line-name { font-size: clamp(1.9rem, 4.2vw, 2.75rem); line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .line-tag { font-family: var(--font-sans); font-weight: 500; font-size: clamp(1.2rem, 2.2vw, 1.5rem); line-height: 1.3; }
+  .prompt { color: var(--accent); margin-right: 0.35em; }
+  .cursor {
+    display: inline-block; width: 0.5em; height: 0.95em; background: var(--accent);
+    vertical-align: -0.12em; margin-left: 0.2em; animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .intro { margin: 0 0 26px; max-width: 36em; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+  /* Botão discreto do modo dev: texto pequeno em mono, sem cara de CTA. */
+  .dev {
+    margin-top: 18px; padding: 4px 0; background: none; border: 0; cursor: pointer;
+    font-family: var(--font-mono); font-size: 0.92rem; color: var(--fg);
+    text-decoration: underline dotted var(--line-strong); text-underline-offset: 4px;
+    transition: color 0.15s;
+  }
+  .dev:hover, .dev:focus-visible { color: var(--accent); }
+  .dev { min-height: 32px; }
+  .dev-mark { color: var(--accent); margin-left: 2px; }
+  /* Retrato em pé, 4:5, com a sombra âmbar deslocada. */
+  .portrait { margin: 0; }
+  .portrait img {
+    width: 300px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 14px;
+    box-shadow: 10px 10px 0 rgb(245 197 66 / 0.2);
+  }
+  .term-dialog {
+    width: min(720px, 94vw); max-height: 92vh; margin: auto; padding: 0; border: 0; background: none; overflow: visible;
+  }
+  .term-dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+  .term-dialog[open] { animation: term-in 0.22s var(--ease-out); }
+  @keyframes term-in { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 16px; padding-bottom: 56px; }
+    .portrait img { width: min(260px, 72vw); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot::after { animation: none; opacity: 0; }
+    .term-dialog[open] { animation: none; }
+    .dev { transition: none; }
+  }
+</style>

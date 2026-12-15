@@ -1,0 +1,143 @@
+---
+import { getContent } from '../../content';
+import type { Locale } from '../../i18n/routes';
+import { buildTerminal, findCommand } from '../../scripts/terminal-core';
+import CatEyes from '../CatEyes.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = getContent(locale);
+const T = t.terminal;
+const data = buildTerminal(t, locale);
+const whoami = findCommand(data, data.bootCommand)?.html ?? [];
+const total = t.achievements.items.length;
+const progress = t.achievements.progress.replace('{n}', '0').replace('{total}', String(total));
+// JSON seguro dentro de <script>: nada de "</script>" literal.
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<div class="term" data-prompt={T.prompt}>
+  <div class="term-bar">
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="title">{T.windowTitle}</span>
+    <CatEyes />
+    <button type="button" class="term-close" aria-label={T.closeLabel}><span aria-hidden="true">×</span></button>
+  </div>
+  <div class="term-out" role="log" aria-live="polite" aria-label={T.outputLabel} tabindex="0">
+    {data.boot.map((line) => <p class="boot" set:html={line} />)}
+    <p class="cmd" data-prompt={T.prompt}>{data.bootCommand}</p>
+    {whoami.map((line) => <p set:html={line} />)}
+    <p class="hint js-only" set:html={data.hint} />
+  </div>
+  <form class="term-input js-only" autocomplete="off">
+    <span class="prompt" aria-hidden="true">{T.prompt}</span>
+    <span class="field">
+      <span class="ghost" aria-hidden="true"></span>
+      <input type="text" name="cmd" spellcheck="false" autocapitalize="off" enterkeyhint="send" aria-label={T.inputLabel} />
+    </span>
+  </form>
+  <div class="chips js-only" role="group" aria-label={T.chipsLabel}>
+    {T.chips.map((c) => <button type="button" data-cmd={c}>{c}</button>)}
+  </div>
+  <div class="xp js-only">
+    <span class="xp-label" data-template={t.achievements.progress}>{progress}</span>
+    <span class="xp-bar" aria-hidden="true"><span class="xp-fill"></span></span>
+    <span class="xp-unlock" role="status" aria-live="polite"><span class="star" aria-hidden="true">★</span> <span class="xp-name"></span></span>
+  </div>
+  <script type="application/json" id="term-data" set:html={json}></script>
+</div>
+
+<script>
+  import { initTerminal } from '../../scripts/terminal';
+  initTerminal();
+</script>
+
+<style>
+  .term {
+    position: relative; min-width: 0;
+    background: var(--term-bg); border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 80px -30px rgb(245 197 66 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.02);
+  }
+  .term-bar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    border-bottom: 1px solid var(--line-strong); background: var(--bg-raised);
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted);
+  }
+  .lights { display: inline-flex; gap: 6px; }
+  .lights i { width: 10px; height: 10px; border-radius: 50%; background: #333338; }
+  .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Altura do conteúdo inicial (boot + whoami + dica): sem área vazia. Cresce com os comandos até o teto e rola. */
+  .term-out {
+    max-height: 340px; overflow-y: auto; padding: 14px 18px 0;
+    font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.55; color: var(--fg);
+    scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  }
+  .term-out :global(p) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .term-out :global(.cmd) { color: var(--fg-strong); }
+  .term-out :global(.cmd)::before { content: attr(data-prompt) ' '; color: var(--accent); }
+  .term-out :global(a) { color: var(--accent); }
+  .term-out:focus-visible { outline-offset: -3px; }
+  .term-input {
+    display: flex; gap: 8px; align-items: center; padding: 6px 18px 14px;
+    font-family: var(--font-mono); font-size: 0.84rem;
+  }
+  .term-input .prompt { color: var(--accent); white-space: nowrap; }
+  .field { position: relative; flex: 1; min-width: 0; display: flex; }
+  .ghost { position: absolute; inset: 0; pointer-events: none; color: var(--muted); white-space: pre; overflow: hidden; }
+  input {
+    position: relative; flex: 1; min-width: 0; padding: 0; background: transparent; border: 0;
+    color: var(--fg-strong); font: inherit; caret-color: var(--accent);
+  }
+  input:focus { outline: none; }
+  .term-input:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+  .chips {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 12px;
+    border-top: 1px solid var(--line-strong); background: var(--bg-raised);
+  }
+  .chips button {
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg); background: var(--bg-chip);
+    border: 1px solid var(--line-strong); border-radius: 999px; padding: 5px 10px; cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, transform 0.15s var(--ease-out);
+  }
+  .chips button:hover, .chips button:focus-visible { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .xp {
+    display: flex; align-items: center; gap: 10px; padding: 0 14px 12px; background: var(--bg-raised);
+    font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted);
+  }
+  .xp-bar { flex: 1; height: 4px; background: var(--bg-chip); border-radius: 4px; overflow: hidden; }
+  .xp-fill {
+    display: block; height: 100%; background: var(--accent);
+    transform: scaleX(var(--xp, 0)); transform-origin: left; transition: transform 0.6s var(--ease-out);
+  }
+  /* Conquista: aparece dentro do terminal, na linha do progresso, sem cobrir a página. */
+  .xp-unlock {
+    display: inline-flex; gap: 4px; align-items: baseline; color: var(--accent); white-space: nowrap;
+    max-width: 0; overflow: hidden; opacity: 0; transform: translateY(4px);
+    transition: opacity 0.25s, transform 0.35s var(--ease-spring);
+  }
+  .xp-unlock:global(.show) { max-width: 60%; opacity: 1; transform: none; }
+  .xp-name { overflow: hidden; text-overflow: ellipsis; }
+  .term :global(.cat-eyes) { gap: 6px; }
+  .term-close {
+    width: 28px; height: 28px; margin: -6px -6px -6px 2px; display: grid; place-items: center; flex: none;
+    background: none; border: 1px solid transparent; border-radius: 6px; color: var(--muted);
+    font-size: 1.1rem; line-height: 1; cursor: pointer;
+  }
+  .term-close:hover, .term-close:focus-visible { color: var(--accent); border-color: var(--line-strong); }
+  @media (max-width: 860px) { .term-out { max-height: 300px; } }
+  /* Celular: sem as linhas decorativas de boot, para o terminal não ocupar a tela inteira. */
+  @media (max-width: 480px) {
+    .term-out, .term-input { font-size: 0.76rem; }
+    .term-out { padding-inline: 14px; max-height: 300px; }
+    .term-out :global(.boot) { display: none; }
+    .chips { gap: 5px; padding: 8px 12px 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xp-unlock { transform: none; transition: opacity 0.2s; }
+    .chips button, .xp-fill { transition: none; }
+    .chips button:hover, .chips button:focus-visible { transform: none; }
+  }
+</style>

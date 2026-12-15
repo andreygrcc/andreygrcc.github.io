@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <pattern id="s" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="16" height="16" fill="#232328"/><rect width="8" height="16" fill="#2a2a30"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="720" fill="url(#s)"/>
+  <text x="640" y="372" text-anchor="middle" fill="#8b8b95" font-family="monospace" font-size="30">foto (você, Jiji e Nori…)</text>
+</svg>

@@ -1,0 +1,43 @@
+@media print {
+  @page { size: A4; margin: 12mm 13mm; }
+
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --fg-strong: #000000;
+    --accent: #1f3a5f;
+    --muted: #555555;
+    --faint: #555555;
+    --line: #c8ccd4;
+    --line-strong: #c8ccd4;
+    color-scheme: light;
+  }
+
+  html, body { background: #fff !important; color: var(--fg); }
+  body { font-size: 9.8pt; line-height: 1.38; }
+
+  .site-header, .site-footer, .skip-link, .no-print, .cursor, .cat-eyes,
+  .js-only, .walker, .toast, .palette, .term, .kbd, .jiji-dialog { display: none !important; }
+  body::before { display: none !important; }
+
+  .container { max-width: none; padding: 0; }
+  a { color: inherit !important; text-decoration: none; }
+  h1 { font-size: 20pt !important; }
+  .resume { padding-top: 0 !important; }
+  .resume .block { padding: 7pt 0 !important; }
+  .resume .job { break-inside: avoid; margin-bottom: 7pt !important; }
+  .resume h3 { font-size: 10.5pt !important; }
+  .resume .job-meta { font-size: 8.5pt !important; margin: 1pt 0 3pt !important; }
+  .resume .label { margin-bottom: 6pt; font-size: 8.5pt; }
+  .resume li { margin-bottom: 1pt; }
+  .resume .skills { gap: 1pt; }
+  .resume .skills dd { font-size: 9.4pt; }
+  .resume .skills div { grid-template-columns: 13rem minmax(0, 1fr); }
+  .resume .skills dt { font-size: 9pt; }
+  /* MOCK continua visível no PDF, em preto e branco */
+  /* No PDF o valor provisório vira "[MOCK: valor]", em negrito e sem quebrar a frase */
+  .mock { border: 0 !important; padding: 0 !important; font-weight: 700; white-space: nowrap; }
+  .mock::before { content: '[MOCK: '; }
+  .mock::after { content: ']'; }
+  .mock-tag { display: none !important; }
+}

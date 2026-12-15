@@ -1,0 +1,113 @@
+---
+/**
+ * Minijogo do Jiji (Konami Code ou 5 toques no logo). Só markup e textos: o código do jogo
+ * (src/scripts/jiji-game.ts) é carregado quando ele abre. Sem JS, nada aparece.
+ */
+import { getContent } from '../content';
+import type { Locale } from '../i18n/routes';
+
+interface Props { locale: Locale }
+const g = getContent(Astro.props.locale).game;
+const name = getContent(Astro.props.locale).achievements.items.find((a) => a.id === 'jiji')?.name ?? '';
+---
+
+<dialog
+  class="jiji-dialog js-only no-print"
+  aria-labelledby="jiji-title"
+  data-production={g.productionLabel}
+  data-summary={g.endSummary}
+  data-score={g.endScore}
+  data-best={g.endBest}
+  data-achievement={g.endAchievement}
+  data-achievement-name={name}
+>
+  <div class="jiji-win">
+    <header class="jiji-bar">
+      <h2 id="jiji-title">{g.title}</h2>
+      <button type="button" class="jiji-x" data-jiji-close aria-label={g.closeLabel}>×</button>
+    </header>
+    <div class="jiji-hud" aria-hidden="true">
+      <span>{g.hudScore} <b data-hud="score">0</b></span>
+      <span>{g.hudTime} <b data-hud="time">30</b>s</span>
+    </div>
+    <div class="jiji-stage">
+      <canvas width="160" height="224" role="img" aria-label={g.canvasLabel}></canvas>
+      <span class="jiji-prod" aria-hidden="true">{g.productionLabel}</span>
+
+      <div class="jiji-panel" data-panel="motion" hidden>
+        <h3>{g.motionTitle}</h3>
+        <p>{g.motionText}</p>
+        <button type="button" class="jiji-btn" data-act="accept-motion">{g.motionButton}</button>
+      </div>
+      <div class="jiji-panel" data-panel="intro" hidden>
+        <ul>{g.instructions.map((line) => <li>{line}</li>)}</ul>
+        <button type="button" class="jiji-btn" data-act="start">{g.start}</button>
+      </div>
+      <div class="jiji-panel" data-panel="pause" hidden>
+        <h3>{g.pausedTitle}</h3>
+        <p>{g.pausedText}</p>
+        <button type="button" class="jiji-btn" data-act="resume">{g.resume}</button>
+      </div>
+      <div class="jiji-panel" data-panel="end" hidden>
+        <h3>{g.endTitle}</h3>
+        <p data-end="summary"></p>
+        <p class="jiji-big" data-end="score"></p>
+        <p data-end="best"></p>
+        <p class="jiji-new" data-end="record" hidden>{g.endNewRecord}</p>
+        <p class="jiji-ach" data-end="achievement" hidden></p>
+        <button type="button" class="jiji-btn" data-act="again">{g.again}</button>
+      </div>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-live></p>
+  </div>
+</dialog>
+
+<style>
+  .jiji-dialog {
+    width: min(480px, 94vw); max-height: 94vh; margin: auto; padding: 0; border: 0; background: none; overflow: visible;
+    overscroll-behavior: contain; color: var(--fg);
+  }
+  .jiji-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+  .jiji-win {
+    background: #0b0b0d; border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px 14px;
+    font-family: var(--font-mono);
+  }
+  .jiji-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .jiji-bar h2 { margin: 0; font-size: 0.9rem; color: var(--accent); }
+  .jiji-x {
+    width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1.2rem; line-height: 1;
+    background: var(--bg-chip); color: var(--fg); border: 1px solid var(--line-strong);
+  }
+  .jiji-x:hover { border-color: var(--accent); }
+  .jiji-hud { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .jiji-hud b { color: var(--accent); font-weight: 700; }
+  .jiji-stage { position: relative; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: #0b0b0d; }
+  canvas {
+    display: block; width: 100%; height: auto; aspect-ratio: 160 / 224; image-rendering: pixelated;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .jiji-prod {
+    position: absolute; left: 0; right: 0; top: calc(100% * 203 / 224); text-align: center;
+    font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); pointer-events: none;
+  }
+  .jiji-panel {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px;
+    padding: 18px; text-align: center; background: rgb(11 11 13 / 0.97); font-size: 0.85rem; line-height: 1.5;
+  }
+  .jiji-panel[hidden] { display: none; }
+  .jiji-panel h3 { margin: 0; font-size: 1.05rem; color: var(--fg-strong); }
+  .jiji-panel p { margin: 0; }
+  .jiji-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; text-align: left; }
+  .jiji-big { font-size: 1.4rem; color: var(--accent); font-weight: 700; }
+  .jiji-new { color: #7ad19a; font-weight: 700; }
+  .jiji-ach { border: 1px solid var(--accent); border-radius: 8px; padding: 6px 10px; color: var(--accent); }
+  .jiji-btn {
+    font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    background: var(--accent); color: #111113; border: 0; border-radius: 6px; padding: 8px 16px;
+  }
+  .jiji-btn:hover { filter: brightness(1.1); }
+  @media (prefers-reduced-motion: no-preference) {
+    .jiji-dialog[open] { animation: jiji-in 0.2s var(--ease-out); }
+    @keyframes jiji-in { from { transform: translateY(8px); opacity: 0; } }
+  }
+</style>

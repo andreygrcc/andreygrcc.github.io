@@ -1,0 +1,45 @@
+---
+interface Props {
+  label: string;
+  command: string;
+  updated: string;
+  lines: { time: string; level: 'INFO' | 'WARN'; text: string }[];
+}
+
+const { label, command, updated, lines } = Astro.props;
+---
+
+<section class="section container" aria-labelledby="now-label">
+  <h2 class="label" id="now-label">{label} <span class="cmd-hint">{command}</span></h2>
+  <div class="status-log" data-reveal>
+    {lines.map((l, i) => (
+      <p style={`--i:${i}`}>
+        <time class="ts" datetime={`${updated}T${l.time}`}>{updated} {l.time}</time>{' '}
+        <span class:list={['lv', { warn: l.level === 'WARN' }]}>{l.level}</span>{' '}
+        <span class="txt">{l.text}</span>
+      </p>
+    ))}
+  </div>
+</section>
+
+<style>
+  .status-log {
+    font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.8;
+    background: var(--term-bg); border: 1px solid var(--line-strong); border-radius: 12px; padding: 16px 18px;
+  }
+  p { margin: 0; overflow-wrap: anywhere; transition: opacity 0.4s, transform 0.4s var(--ease-out); transition-delay: calc(var(--i) * 450ms); }
+  :global(html.js) .status-log:not(.in-view) p { opacity: 0; transform: translateY(6px); }
+  .ts { color: var(--muted); }
+  .lv { color: var(--ok); }
+  .lv.warn { color: var(--accent); }
+  p:last-child .txt::after {
+    content: ''; display: inline-block; width: 0.55em; height: 1em; margin-left: 0.3em; vertical-align: -0.15em;
+    background: var(--accent); animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    p { transition: none; }
+    :global(html.js) .status-log:not(.in-view) p { opacity: 1; transform: none; }
+    p:last-child .txt::after { animation: none; }
+  }
+</style>

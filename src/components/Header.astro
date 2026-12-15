@@ -1,0 +1,80 @@
+---
+import { SITE } from '../config';
+import { getContent } from '../content';
+import { alternateLocale, pathFor, type Locale, type PageKey } from '../i18n/routes';
+
+interface Props {
+  locale: Locale;
+  page: PageKey;
+}
+
+const { locale, page } = Astro.props;
+const t = getContent(locale);
+const other = alternateLocale(locale);
+const otherT = getContent(other);
+const links: { key: PageKey; label: string }[] = [
+  { key: 'about', label: t.nav.about },
+  { key: 'resume', label: t.nav.resume },
+];
+---
+
+<header class="site-header">
+  <div class="container bar">
+    <a class="brand" href={pathFor('home', locale)} aria-current={page === 'home' ? 'page' : undefined}>
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1e1e22"></rect><path d="M8 25V11l4 4h8l4-4v14z" fill="#0b0b0d" stroke="#3a3a42"></path><circle cx="13" cy="19" r="1.6" fill="#f5c542"></circle><circle cx="19" cy="19" r="1.6" fill="#f5c542"></circle></svg>
+      <span>{SITE.name}</span>
+    </a>
+    <nav aria-label={locale === 'pt' ? 'Principal' : 'Main'}>
+      <ul>
+        {links.map((l) => (
+          <li>
+            <a href={pathFor(l.key, locale)} aria-current={page === l.key ? 'page' : undefined}>
+              <span aria-hidden="true">/</span>{l.label}
+            </a>
+          </li>
+        ))}
+        <li>
+          <a href={`#${t.footer.contactId}`}>
+            <span aria-hidden="true">/</span>{t.nav.contact}
+          </a>
+        </li>
+        <li>
+          <a class="lang-switch" href={pathFor(page, other)} hreflang={other === 'pt' ? 'pt-BR' : 'en'} lang={other === 'pt' ? 'pt-BR' : 'en'}>
+            <span aria-hidden="true">
+              <span class:list={['lang', { current: locale === 'pt' }]}>PT</span>
+              <span class="sep">·</span>
+              <span class:list={['lang', { current: locale === 'en' }]}>EN</span>
+            </span>
+            <span class="sr-only">{otherT.nav.langName}</span>
+          </a>
+        </li>
+        <li class="kbd-item">
+          <button type="button" class="kbd js-only" data-open-palette aria-label={t.palette.buttonLabel} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">{t.palette.button}</button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header { padding: 22px 0; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--font-mono); font-weight: 700; color: var(--accent); text-decoration: none;
+  }
+  .mark { width: 30px; height: 30px; flex: none; }
+  ul { list-style: none; display: flex; gap: 18px; margin: 0; padding: 0; align-items: center; flex-wrap: wrap; }
+  nav a { font-family: var(--font-mono); font-size: 0.85rem; color: var(--muted); text-decoration: none; }
+  nav a:hover, nav a[aria-current='page'] { color: var(--fg-strong); }
+  nav a[aria-current='page'] span[aria-hidden] { color: var(--accent); }
+  .lang-switch .lang.current { color: var(--accent); }
+  .lang-switch .sep { margin: 0 4px; }
+  .kbd {
+    font-family: var(--font-mono); font-size: 0.75rem; color: var(--fg); cursor: pointer;
+    background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: 6px; padding: 3px 8px;
+    transition: border-color 0.15s;
+  }
+  .kbd:hover { border-color: var(--accent); }
+  @media (max-width: 600px) { .kbd-item { display: none; } }
+</style>
