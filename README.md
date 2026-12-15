@@ -86,20 +86,16 @@ npm run check:layout   # abre o site num navegador: celular (360px), desktop e s
 
 ## Publicar (quando estiver pronto)
 
-O site **ainda não está publicado**.
+O site está publicado em **https://andreycastilho.dev** (GitHub Pages, repositório `andreygrcc/andreygrcc.github.io`).
 
-**Antes de publicar:** números provisórios ficam no content como `[MOCK: valor]`, na linha com o comentário
-`// MOCK: substituir por dado real`. No site e no PDF eles aparecem com a etiqueta **MOCK** (para nunca
-enviar um número provisório por engano). Troque `[MOCK: 3]` pelo número real (só `3`) e apague o comentário.
-Em `tests/content.test.ts`, tire o `.skip` do teste "o content não tem nenhum dado MOCK" e rode `npm test`:
-ele falha enquanto houver algum MOCK.
- Para colocar no ar no GitHub Pages:
+**Antes de publicar um número novo:** números provisórios ficam no content como `[MOCK: valor]`, na linha com o
+comentário `// MOCK: substituir por dado real`. No site e no PDF eles aparecem com a etiqueta **MOCK**. Troque
+`[MOCK: 3]` pelo número real (só `3`) e apague o comentário. O teste "o content não tem nenhum dado MOCK"
+(`tests/content.test.ts`) falha enquanto houver algum MOCK; rode `npm test` antes de publicar.
 
-1. Crie no GitHub um repositório chamado **`andreygrcc.github.io`**.
-2. Envie este projeto para ele (`git remote add origin …` e `git push -u origin main`).
-3. No repositório: **Settings → Pages → Source: GitHub Actions**.
-4. Em **Actions → Deploy to GitHub Pages → Run workflow**.
-5. O site fica em `https://andreygrcc.github.io/`.
+**Deploy:** cada push na branch `main` do repositório dispara o workflow `.github/workflows/deploy.yml`, que
+builda e publica o site. Também é possível rodar manualmente em **Actions → Deploy to GitHub Pages → Run workflow**.
 
-Para publicar sozinho a cada push, siga o comentário no topo de `.github/workflows/deploy.yml`.
-Se comprar um domínio próprio, troque `url` em `src/config.ts` e `site` em `astro.config.mjs`.
+**Domínio:** o domínio é o `public/CNAME` (`andreycastilho.dev`). O DNS fica no Cloudflare: registros A do apex
+apontando para os IPs do GitHub Pages (185.199.108–111.153) e CNAME `www` para `andreygrcc.github.io`, todos
+em modo "DNS only". Se trocar de domínio, atualize `url` em `src/config.ts`, `site` em `astro.config.mjs` e `public/CNAME`.
